@@ -5,6 +5,8 @@ Scheduled jobs for [dashboard.et](https://www.dashboard.et). This repo is public
 - `scheduled-ingest.yml`: hourly ingest into the Neon Postgres database.
 - `static-snapshot-export.yml`: daily refresh of the public JSON snapshot, pushed back to the app repo and deployed by Vercel.
 
+GitHub often delays or skips scheduled runs, so an external cron also starts both workflows through `workflow_dispatch` (the snapshot job with a `slot` input). The `schedule` triggers stay as a fallback.
+
 Don't edit the workflows here. Their source is `ops/runner/` in the app repo; publish changes with `ops/runner/sync.sh`.
 
 Secrets: `APP_REPO_DEPLOY_KEY` (write deploy key on the app repo), `DATABASE_URL` (Neon **direct**, non-pooler URL). The ingestion lease uses session-level advisory locks.

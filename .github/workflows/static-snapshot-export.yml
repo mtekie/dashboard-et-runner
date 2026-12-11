@@ -2,11 +2,18 @@ name: Static snapshot export
 
 on:
   schedule:
-    - cron: "15 2 * * *"
-    - cron: "0 3 * * 1"
-    - cron: "0 4 * * *" # 07:00 EAT morning brief
-    - cron: "0 */6 * * *" # Earthquake alerts, at most once per six hours
+    - cron: "25 2 * * *"
+    - cron: "7 3 * * 1"
+    - cron: "7 4 * * *" # 07:00 EAT morning brief
+    - cron: "37 */6 * * *" # Earthquake alerts, at most once per six hours
+  # The Cloudflare Worker in ops/runner/cloudflare-trigger dispatches this with a slot,
+  # because GitHub delays or drops many scheduled runs. A manual run leaves slot empty.
   workflow_dispatch:
+    inputs:
+      slot:
+        description: "Run slot set by the external trigger: routine, morning-brief or investor-brief. Leave empty for a full manual run."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -77,8 +84,10 @@ jobs:
       - name: Refresh desert locust status weekly
         if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
         continue-on-error: true
+        env:
+          RUN_SLOT: ${{ inputs.slot }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "1" ]; then
+          if { [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -z "$RUN_SLOT" ]; } || [ "$(date -u +%u)" = "1" ]; then
             pnpm run capture:locust
           else
             echo "Skipping weekly desert locust status refresh"
@@ -89,7 +98,7 @@ jobs:
         run: pnpm run capture:business-prices
 
       - name: Build weekly investor brief at 06:00 EAT
-        if: ${{ github.event.schedule == '0 3 * * 1' }}
+        if: ${{ github.event.schedule == '7 3 * * 1' || inputs.slot == 'investor-brief' }}
         run: |
           if [ "$(TZ=Africa/Addis_Ababa date +%u)" = "1" ]; then
             node scripts/build-investor-brief.mjs

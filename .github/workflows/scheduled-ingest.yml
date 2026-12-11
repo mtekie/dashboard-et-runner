@@ -2,7 +2,7 @@ name: Scheduled ingest backstop
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "17 * * * *" # off the top of the hour, where GitHub drops the most scheduled runs
   workflow_dispatch:
 
 permissions:
